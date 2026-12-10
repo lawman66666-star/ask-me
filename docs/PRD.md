@@ -44,7 +44,7 @@ Not included: user accounts, comments, people asking new questions on the site.
   13. Safety systems
   14. Heavy equipment (loaders, cranes, tractors)
   15. Emergency and special vehicles
-- **Display:** read mode — tap a question to open its answer (Accordion). (Default — see Open questions)
+- **Display:** questions and answers only — tap a question to open its answer (Accordion). No quiz, no scores.
 - **Language:** Arabic only, right-to-left layout.
 - **Search:** one search box that filters questions across all sections.
 - **Share:** a "copy link" button on each section page.
@@ -52,7 +52,6 @@ Not included: user accounts, comments, people asking new questions on the site.
 - **Hosting:** Vercel, free plan, public link. (Default — see Open questions)
 
 ### Later versions
-- Quiz mode (multiple choice with a score).
 - Images for brand logos and dashboard lights.
 - English version.
 - Visitors can suggest a new question.
@@ -74,7 +73,7 @@ All data lives in one file in the code. No database. No personal or sensitive da
 ## 7. Out of scope (first version)
 - Accounts, login, admin panel.
 - Database.
-- Quiz mode, images, other languages.
+- Quizzes or scores, images, other languages.
 - Legal or country-specific traffic rules.
 
 ## 8. Success (proposed)
@@ -86,7 +85,6 @@ All data lives in one file in the code. No database. No personal or sensitive da
 
 ## 9. Open questions
 **Product**
-- Read mode only, or also a quiz mode? (Default: read mode now, quiz later.)
 - Is the section list above right, or should some sections change?
 - Should car brand answers show real logo images? (Logos are trademarks; text only for now.)
 
