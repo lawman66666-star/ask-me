@@ -75,13 +75,18 @@ Not included: accounts, online play between different devices.
   | Corners | 12–16px | Buttons, cards |
 - **Hosting:** Vercel, free, public link.
 
+- **Quick round** (owner request, replaces the category board): start page with the game name, a question source switch ("My questions" / "Live questions") and a Start button. Each game is 5 random questions; "Question 2 of 5" is shown; answers are shuffled every game; a wrong answer shows the right one before moving on; teams take turns and the starting team swaps each game; 1 point per correct answer.
+- **No repeats:** a question is not shown again until all others have been shown.
+- **Live questions:** from Open Trivia (vehicles), machine-translated to Arabic with the English original shown. **Backup:** if it cannot be reached, the game uses own questions and tells the players.
+
 ### Later versions
+- AI questions as a third source (planned for Thursday).
 - Timer, helper cards, pictures with questions.
 
 ## 5. Screens
-1. Home: game title, scores, grid of 15 category cards, "New game" button.
-2. Category: 5 point cards (100–500), grey when used, back button.
-3. Question: question text, whose turn it is, then 4 options (or "Show answer" in open mode), then the result and a "Next" button.
+1. Start: game name, teams, question source switch, Start button.
+2. Question: "Question N of 5", whose turn it is, the question, 4 options (or "Show answer" in open mode), then the result and a "Next" button.
+3. Result: winner, the 5 questions with right/wrong, "Play again" and "Home".
 4. Settings: two tabs — Teams (name, avatar, players) and Game mode.
 5. Not found page.
 

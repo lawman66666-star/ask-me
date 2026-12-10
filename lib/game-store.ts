@@ -1,15 +1,18 @@
 "use client";
 
 // حالة اللعبة محفوظة داخل المتصفح فقط، حتى لا تضيع إذا أُعيد تحميل الصفحة:
-// النقاط، والأسئلة المستعملة، ودور أي فريق، وملفات الفرق، وطريقة اللعب،
-// وأسئلة الجولة الحالية، وسجل الأسئلة التي لُعبت من قبل حتى لا تتكرر.
+// ملفات الفرق، وطريقة اللعب، ومصدر الأسئلة، والجولة الحالية،
+// وسجل الأسئلة التي ظهرت من قبل حتى لا تتكرر.
 import { useSyncExternalStore } from "react";
-import { categories, POINTS, type Category, type Question } from "@/data/questions";
+import { categories } from "@/data/questions";
+import { fetchLiveQuestions, newToken } from "@/lib/live-questions";
 
 const KEY = "askme-game-v1";
+export const ROUND_SIZE = 5; // عدد الأسئلة في كل لعبة
 
 export type Team = 0 | 1;
 export type GameMode = "choices" | "open";
+export type Source = "mine" | "live";
 
 export type TeamProfile = {
   name: string;
@@ -17,16 +20,36 @@ export type TeamProfile = {
   players: string[];
 };
 
+// سؤال واحد داخل الجولة، بصيغة موحّدة لأسئلتك وللأسئلة المباشرة
+export type RoundQuestion = {
+  key: string;
+  label: string; // اسم الفئة
+  icon: string;
+  question: string;
+  answer: string;
+  options: [string, string, string, string]; // الأول هو الصحيح
+  order: number[]; // ترتيب عرض الخيارات (يُخلط في كل لعبة)
+  original?: { question: string; options: [string, string, string, string] }; // النص الإنجليزي
+};
+
+export type Round = {
+  questions: RoundQuestion[];
+  index: number; // رقم السؤال الحالي (من 0)
+  // جواب كل سؤال: رقم الخيار المختار (0 = الصحيح)، أو -1 = خطأ في وضع "جواب مفتوح"
+  picks: (number | null)[];
+  first: Team; // الفريق الذي بدأ هذه الجولة
+  source: Source; // المصدر الذي جاءت منه الأسئلة فعلًا
+  notice: string | null; // رسالة للاعبين (مثلًا: لا يوجد اتصال)
+};
+
 export type GameState = {
-  scores: [number, number];
-  used: string[];
-  turn: Team;
   mode: GameMode;
   teams: [TeamProfile, TeamProfile];
-  // أسئلة هذه الجولة: لكل خانة (فئة + نقاط) نص السؤال المختار لها
-  round: Record<string, string>;
-  // الأسئلة التي لُعبت في الجولات السابقة (لا تُختار مرة أخرى حتى تنفد البدائل)
-  seen: string[];
+  source: Source; // المصدر الذي اختاره اللاعب في صفحة البداية
+  seen: string[]; // أسئلتك التي ظهرت من قبل
+  liveToken: string | null; // مفتاح جلسة Open Trivia (يمنع تكرار الأسئلة المباشرة)
+  nextFirst: Team; // من يبدأ اللعبة القادمة (يتبادل الفريقان البدء)
+  round: Round | null; // null = صفحة البداية
 };
 
 export const AVATARS = ["🚗", "🏎️", "🚙", "🛻", "🚚", "🏍️", "🚜", "🚒", "🚓", "🚑", "🚌", "✈️"];
@@ -36,87 +59,102 @@ const DEFAULT_TEAMS: [TeamProfile, TeamProfile] = [
   { name: "الفريق الثاني", avatar: "🚙", players: [] },
 ];
 
-// ===== بنك الأسئلة وتدويرها =====
-
-// كل الأسئلة المكتوبة لخانة واحدة (مثلًا: فئة الشاحنات، 300 نقطة)
-function slotQuestions(c: Category, points: number) {
-  return c.questions.filter((q) => q.points === points);
-}
-
-// مفتاح ثابت لكل سؤال، يُحفظ في سجل الأسئلة التي لُعبت
-function seenKey(c: Category, q: Question) {
-  return `${c.id}|${q.question}`;
-}
-
-// الجولة الأولى: أول سؤال مكتوب في كل خانة
-function defaultRound(): Record<string, string> {
-  const round: Record<string, string> = {};
-  for (const c of categories)
-    for (const p of POINTS) {
-      const first = slotQuestions(c, p)[0];
-      if (first) round[questionId(c.id, p)] = first.question;
-    }
-  return round;
-}
-
-// يختار لكل خانة سؤالًا لم يُلعب من قبل. إذا لُعبت كل أسئلة الخانة،
-// يُمسح سجلها ويبدأ التدوير من جديد (مع تجنّب سؤال الجولة السابقة إن أمكن).
-function pickRound(seen: string[], previous: Record<string, string>) {
-  let nextSeen = [...seen];
-  const round: Record<string, string> = {};
-  for (const c of categories)
-    for (const p of POINTS) {
-      const all = slotQuestions(c, p);
-      if (all.length === 0) continue;
-      let fresh = all.filter((q) => !nextSeen.includes(seenKey(c, q)));
-      if (fresh.length === 0) {
-        const keys = all.map((q) => seenKey(c, q));
-        nextSeen = nextSeen.filter((k) => !keys.includes(k));
-        const notLast = all.filter((q) => q.question !== previous[questionId(c.id, p)]);
-        fresh = notLast.length > 0 ? notLast : all;
-      }
-      round[questionId(c.id, p)] = fresh[Math.floor(Math.random() * fresh.length)].question;
-    }
-  return { round, seen: nextSeen };
-}
-
-// سؤال هذه الجولة في خانة معيّنة
-export function roundQuestion(game: GameState, c: Category, points: number): Question | undefined {
-  const all = slotQuestions(c, points);
-  const text = game.round[questionId(c.id, points)];
-  return all.find((q) => q.question === text) ?? all[0];
-}
-
 const EMPTY: GameState = {
-  scores: [0, 0],
-  used: [],
-  turn: 0,
   mode: "choices",
   teams: DEFAULT_TEAMS,
-  round: defaultRound(),
+  source: "mine",
   seen: [],
+  liveToken: null,
+  nextFirst: 0,
+  round: null,
 };
+
+// ===== أدوات =====
+
+function shuffle<T>(list: T[]): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// صاحب الدور في سؤال معيّن: الفريقان يتناوبان
+export function turnOf(round: Round, index = round.index): Team {
+  return ((round.first + index) % 2) as Team;
+}
+
+// النقاط: نقطة لكل جواب صحيح
+export function scoresOf(round: Round): [number, number] {
+  const s: [number, number] = [0, 0];
+  round.picks.forEach((p, i) => {
+    if (p === 0) s[turnOf(round, i)] += 1;
+  });
+  return s;
+}
+
+// ===== اختيار الأسئلة =====
+
+// كل أسئلتك في قائمة واحدة
+const MY_QUESTIONS = categories.flatMap((c) =>
+  c.questions.map((q) => ({ key: `${c.id}|${q.question}`, label: c.title, icon: c.icon, ...q }))
+);
+export const MY_QUESTIONS_COUNT = MY_QUESTIONS.length;
+
+// يختار 5 أسئلة عشوائية لم تظهر من قبل. إذا نفدت، يبدأ السجل من جديد.
+function pickMine(seen: string[]) {
+  let fresh = MY_QUESTIONS.filter((q) => !seen.includes(q.key));
+  let nextSeen = seen;
+  if (fresh.length < ROUND_SIZE) {
+    fresh = MY_QUESTIONS;
+    nextSeen = [];
+  }
+  const chosen = shuffle(fresh).slice(0, ROUND_SIZE);
+  return {
+    questions: chosen.map<RoundQuestion>((q) => ({
+      key: q.key,
+      label: q.label,
+      icon: q.icon,
+      question: q.question,
+      answer: q.answer,
+      options: q.options,
+      order: shuffle([0, 1, 2, 3]),
+    })),
+    seen: [...nextSeen, ...chosen.map((q) => q.key)],
+  };
+}
+
+const LEVELS: Record<string, string> = { easy: "سهل", medium: "متوسط", hard: "صعب" };
+
+// ===== الحفظ والقراءة =====
 
 let state: GameState | null = null;
 const listeners = new Set<() => void>();
 
-// يقرأ الحالة المحفوظة ويكمل أي جزء ناقص بالقيم الافتراضية
+function validRound(r: unknown): r is Round {
+  const x = r as Round | null;
+  return !!x && Array.isArray(x.questions) && x.questions.length > 0 && Array.isArray(x.picks);
+}
+
+// يقرأ الحالة المحفوظة ويكمل أي جزء ناقص بالقيم الافتراضية.
+// الحفظ القديم (لوحة الفئات) يُقرأ أيضًا: تبقى الفرق وطريقة اللعب، وتبدأ من صفحة البداية.
 function load(): GameState {
   if (state) return state;
   try {
     const raw = window.localStorage.getItem(KEY);
     const p = raw ? (JSON.parse(raw) as Partial<GameState>) : {};
     state = {
-      scores: Array.isArray(p.scores) && p.scores.length === 2 ? p.scores : EMPTY.scores,
-      used: Array.isArray(p.used) ? p.used : [],
-      turn: p.turn === 1 ? 1 : 0,
       mode: p.mode === "open" ? "open" : "choices",
       teams:
         Array.isArray(p.teams) && p.teams.length === 2
           ? [{ ...DEFAULT_TEAMS[0], ...p.teams[0] }, { ...DEFAULT_TEAMS[1], ...p.teams[1] }]
           : DEFAULT_TEAMS,
-      round: p.round && typeof p.round === "object" ? { ...defaultRound(), ...p.round } : defaultRound(),
+      source: p.source === "live" ? "live" : "mine",
       seen: Array.isArray(p.seen) ? p.seen : [],
+      liveToken: typeof p.liveToken === "string" ? p.liveToken : null,
+      nextFirst: p.nextFirst === 1 ? 1 : 0,
+      round: validRound(p.round) ? p.round : null,
     };
   } catch {
     state = EMPTY;
@@ -139,45 +177,101 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function questionId(categoryId: string, points: number) {
-  return `${categoryId}-${points}`;
-}
-
 export function useGame() {
   const game = useSyncExternalStore(subscribe, load, () => EMPTY);
 
-  // يسجّل السؤال كمستعمل، ويضيف النقاط للفائز (أو لا أحد)، وينقل الدور للفريق الآخر
-  function finishQuestion(id: string, points: number, winner: Team | null) {
-    const current = load();
-    if (current.used.includes(id)) return;
-    const scores: [number, number] = [...current.scores];
-    if (winner !== null) scores[winner] += points;
+  // يبدأ لعبة جديدة من 5 أسئلة من المصدر المختار.
+  // إذا تعذّر الوصول إلى الأسئلة المباشرة، تُستعمل أسئلتك ويُخبَر اللاعبون.
+  async function startGame(source: Source) {
+    const first = load().nextFirst;
+    let liveToken = load().liveToken;
+    let roundSource: Source = "mine";
+    let notice: string | null = null;
+    let questions: RoundQuestion[] | null = null;
+
+    if (source === "live") {
+      try {
+        const live = await fetchLiveQuestions(ROUND_SIZE, liveToken);
+        liveToken = live.token;
+        questions = live.questions.list.map((q) => ({
+          key: `live|${q.original?.question ?? q.question}`,
+          label: `سؤال مباشر · ${LEVELS[q.difficulty] ?? q.difficulty}`,
+          icon: "🌐",
+          question: q.question,
+          answer: `الجواب الصحيح: ${q.options[0]}`,
+          options: q.options,
+          order: shuffle([0, 1, 2, 3]),
+          original: q.original,
+        }));
+        roundSource = "live";
+        if (!live.questions.translated)
+          notice = "تعذّرت الترجمة الآلية الآن، لذلك تظهر الأسئلة المباشرة بالإنجليزية.";
+      } catch (err) {
+        console.warn("الأسئلة المباشرة غير متاحة:", err);
+        notice = "تعذّر الوصول إلى الأسئلة المباشرة (تأكد من الإنترنت)، فبدأنا اللعبة بأسئلتك.";
+      }
+    }
+
+    let seen = load().seen;
+    if (!questions) {
+      const mine = pickMine(seen);
+      questions = mine.questions;
+      seen = mine.seen;
+    }
+
     save({
-      ...current,
-      scores,
-      used: [...current.used, id],
-      turn: current.turn === 0 ? 1 : 0,
+      ...load(),
+      source,
+      seen,
+      liveToken,
+      nextFirst: first === 0 ? 1 : 0,
+      round: {
+        questions,
+        index: 0,
+        picks: questions.map(() => null),
+        first,
+        source: roundSource,
+        notice,
+      },
     });
   }
 
-  // لعبة جديدة: تصفير النقاط، وتسجيل أسئلة الجولة المنتهية كأسئلة لُعبت،
-  // ثم اختيار أسئلة جديدة لم تظهر من قبل. ملفات الفرق وطريقة اللعب تبقى.
-  function newGame() {
+  // يسجّل جواب السؤال الحالي (0 = صحيح، -1 = خطأ في الجواب المفتوح)
+  function answer(pick: number) {
     const current = load();
-    const played = new Set(current.seen);
-    for (const c of categories)
-      for (const p of POINTS) {
-        if (!current.used.includes(questionId(c.id, p))) continue;
-        const q = roundQuestion(current, c, p);
-        if (q) played.add(seenKey(c, q));
-      }
-    const { round, seen } = pickRound([...played], current.round);
-    save({ ...current, scores: [0, 0], used: [], turn: 0, round, seen });
+    const r = current.round;
+    if (!r || r.picks[r.index] !== null) return;
+    const picks = [...r.picks];
+    picks[r.index] = pick;
+    save({ ...current, round: { ...r, picks } });
+  }
+
+  // ينتقل إلى السؤال التالي (وبعد الأخير تظهر النتيجة)
+  function next() {
+    const current = load();
+    const r = current.round;
+    if (!r || r.picks[r.index] === null) return;
+    save({ ...current, round: { ...r, index: r.index + 1 } });
+  }
+
+  function goHome() {
+    save({ ...load(), round: null });
+  }
+
+  // عند اختيار "أسئلة مباشرة" نجهّز مفتاح الجلسة مسبقًا، حتى تبدأ اللعبة أسرع
+  function setSource(source: Source) {
+    save({ ...load(), source });
+    if (source === "live" && !load().liveToken)
+      newToken()
+        .then((liveToken) => {
+          if (!load().liveToken) save({ ...load(), liveToken });
+        })
+        .catch(() => {});
   }
 
   function saveSettings(teams: [TeamProfile, TeamProfile], mode: GameMode) {
     save({ ...load(), teams, mode });
   }
 
-  return { game, finishQuestion, newGame, saveSettings };
+  return { game, startGame, answer, next, goHome, setSource, saveSettings };
 }

@@ -89,6 +89,23 @@ docs/             PRD.md, PLAN.md
   - **Try it:** answer a question, start a new game — that slot shows a different question.
   - **Commit:** `Rotate questions between games and add a second question set`
 
+### Phase 6: Quick round, live questions (owner chose "quick round only" and "machine translation")
+- [x] **13. Start page and quick round**
+  - Start page: game name, both teams, question source switch, Start button, who starts.
+  - Each game = 5 random questions from the bank (200). Teams take turns; the starting team swaps each game. 1 point per correct answer.
+  - "Question 2 of 5" with a progress bar. Answers are shuffled for every game. A wrong answer shows the right one before "Next".
+  - Result screen: winner, the 5 questions with ✓/✗, "Play again" and "Home". The category board was removed.
+  - **Try it:** play three games in a row — new questions, new answer order, wrong answer shows the right one.
+- [x] **14. No repeats** — questions shown are kept in `seen` (localStorage); a new game only picks unseen ones. Starts over when fewer than 5 are left (after 40 games).
+  - **Try it:** play ten games in a row — no question comes back.
+- [x] **15. Live questions + backup**
+  - Source "Live questions": 5 vehicle questions from opentdb.com (category 28, session token = no repeats), machine-translated to Arabic by MyMemory (free). The English original is shown under the translation.
+  - The site allows 1 request every 5 seconds: the token is fetched when "Live" is picked, and a 429 reply waits and retries.
+  - If opentdb cannot be reached, the game uses your own questions and shows a yellow notice. If translation fails, questions stay in English with a notice.
+  - **Try it:** airplane mode → Start with "Live" → the game starts with your questions and a notice. Switch sources — both work.
+- [ ] **16. AI questions** (Thursday): a third source on the start screen.
+- **Commit:** `Start page, 5-question rounds without repeats, live questions with offline backup`
+
 ## Data
 No database tables. Two kinds of items in `data/questions.ts`: Category (id, title, icon) and Question (points, question, answer, options — 4 items, the first is correct).
 
