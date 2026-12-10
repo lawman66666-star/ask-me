@@ -4,34 +4,15 @@
 // يطلبها من OpenRouter باستعمال المفتاح، ثم يتأكد من صحة شكلها قبل إرسالها.
 import { categories } from "@/data/questions";
 
-const MODEL = "anthropic/claude-haiku-5.5"; // سريع ورخيص
+// نماذج مجانية (لا تُخصم من رصيدك). يجرّب OpenRouter الأول، وإذا كان مشغولًا ينتقل للتالي.
+// اخترناها بعد تجربتها على أسئلة عربية: الأول أسرعها (نحو 7 ثوانٍ)، والثاني أدقها.
+const MODELS = ["meta/muse-ember-1.1:free", "nvidia/nemotron-3.5-super-vl:free", "openrouter/free"];
 const COUNT = 5;
 
 type AiQuestion = { question: string; options: [string, string, string, string]; answer: string };
 
 // حماية بسيطة من الطلبات الكثيرة: طلب واحد كل 8 ثوانٍ لكل جهاز
 const lastCall = new Map<string, number>();
-
-const SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["questions"],
-  properties: {
-    questions: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["question", "options", "answer"],
-        properties: {
-          question: { type: "string" },
-          options: { type: "array", items: { type: "string" } },
-          answer: { type: "string" },
-        },
-      },
-    },
-  },
-};
 
 function clean(list: unknown): AiQuestion[] {
   const raw = (list as { questions?: unknown })?.questions;
@@ -83,29 +64,30 @@ export async function POST(request: Request) {
     "- answer: جملة قصيرة تشرح الجواب الصحيح.",
     "- نوّع الصعوبة: سؤالان سهلان، وسؤالان متوسطان، وسؤال صعب.",
     "- اكتب أسماء الشركات والسيارات بالعربية، ويمكن إضافة الاسم الإنجليزي بين قوسين.",
+    "- لا تضع الجواب داخل نص السؤال، ولا تكتب خيارات مضحكة أو مستحيلة.",
+    'أجب بـ JSON فقط بهذا الشكل: {"questions":[{"question":"...","options":["الصحيح","خطأ","خطأ","خطأ"],"answer":"..."}]}',
     avoid.length ? `- لا تكرر هذه الأسئلة ولا ما يشبهها:\n${avoid.map((a) => `• ${a}`).join("\n")}` : "",
   ].join("\n");
 
   try {
     const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
-      signal: AbortSignal.timeout(40000),
+      signal: AbortSignal.timeout(55000),
       headers: {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
         "X-Title": "Ask Me vehicles quiz",
       },
       body: JSON.stringify({
-        model: MODEL,
-        // التفكير يستهلك جزءًا من الحد، فنجعله قليلًا ونرفع الحد حتى لا ينقطع الجواب
-        max_tokens: 5000,
-        reasoning: { effort: "low" },
-        temperature: 0.9,
+        models: MODELS,
+        // بعض النماذج "تفكّر" قبل الكتابة، فنترك حدًّا كبيرًا حتى لا ينقطع الجواب
+        max_tokens: 6000,
+        temperature: 0.8,
         messages: [
           { role: "system", content: "أنت كاتب أسئلة مسابقات دقيق. تجيب بصيغة JSON فقط." },
           { role: "user", content: prompt },
         ],
-        response_format: { type: "json_schema", json_schema: { name: "quiz", strict: true, schema: SCHEMA } },
+        response_format: { type: "json_object" },
       }),
     });
     if (!res.ok) {
@@ -114,7 +96,8 @@ export async function POST(request: Request) {
     }
     const data = await res.json();
     const text: string = data?.choices?.[0]?.message?.content ?? "";
-    const json = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+    // نأخذ ما بين أول { وآخر } (بعض النماذج تضيف كلامًا قبل JSON أو بعده)
+    const json = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? "");
     const questions = clean(json).slice(0, COUNT);
     if (questions.length < COUNT) return Response.json({ error: "bad-output" }, { status: 502 });
     return Response.json({ questions: questions.map((q, i) => ({ ...q, topic: topics[i] })) });

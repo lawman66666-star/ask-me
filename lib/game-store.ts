@@ -222,7 +222,7 @@ export function useGame() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ avoid: aiSeen }),
-          signal: AbortSignal.timeout(50000),
+          signal: AbortSignal.timeout(70000),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !Array.isArray(data.questions)) throw new Error(data.error ?? `HTTP ${res.status}`);
