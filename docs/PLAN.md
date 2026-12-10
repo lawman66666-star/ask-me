@@ -32,21 +32,21 @@ docs/             PRD.md, PLAN.md
 ## Milestones
 
 ### Phase 1: Setup
-- [ ] **1. Project setup**
+- [x] **1. Project setup**
   - Next.js + Tailwind + shadcn/ui, RTL layout, Arabic font.
   - **Try it:** open localhost, see an Arabic title on the right side.
   - **Commit:** `Set up Next.js with shadcn/ui and RTL`
 
 ### Phase 2: Game
-- [ ] **2. Questions data**
+- [x] **2. Questions data**
   - 15 categories × 5 questions with answers.
   - **Try it:** count = 75, every category has points 100–500 once.
   - **Commit:** `Add 75 vehicle questions`
-- [ ] **3. Home and category screens**
+- [x] **3. Home and category screens**
   - Scoreboard, 15 category cards, 5 point cards per category.
   - **Try it:** open any category and see 5 cards.
   - **Commit:** `Add home and category screens`
-- [ ] **4. Question screen and scoring**
+- [x] **4. Question screen and scoring**
   - Show question → Show answer → Team 1 / Team 2 / No one. Used cards turn grey. New game with confirm.
   - **Try it:** give 300 to Team 1, refresh — score stays; the card is grey and cannot open again.
   - **Commit:** `Add question screen and scoring`
