@@ -80,6 +80,15 @@ docs/             PRD.md, PLAN.md
   - **Try it:** open https://ask-me-alpha-five.vercel.app on a phone; old saved game still opens without errors.
   - **Commit:** (no new code; push only)
 
+### Phase 5: More questions, no repeats
+- [x] **11. Open Trivia questions** — 5 new categories (25 questions) translated from opentdb.com (CC BY-SA 4.0). Full list for review: `docs/opentdb-questions-ar.md`.
+- [x] **12. Question rotation**
+  - A category may hold more than one question per points value. A second set of 100 questions was added (200 in total).
+  - Each new game picks, for every category and points value, a question not played before. Played questions are kept in `seen` in localStorage; when a slot runs out, it starts over.
+  - Old saves still load: a game in progress keeps its questions.
+  - **Try it:** answer a question, start a new game — that slot shows a different question.
+  - **Commit:** `Rotate questions between games and add a second question set`
+
 ## Data
 No database tables. Two kinds of items in `data/questions.ts`: Category (id, title, icon) and Question (points, question, answer, options — 4 items, the first is correct).
 

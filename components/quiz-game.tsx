@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, Check, Eye, RotateCcw, Settings, Trophy, X } from "lucide-react";
 import { categories, POINTS, type Category, type Question } from "@/data/questions";
-import { questionId, useGame, type Team } from "@/lib/game-store";
+import { questionId, roundQuestion, useGame, type Team } from "@/lib/game-store";
 import { SettingsDialog, TEAM_STYLES } from "@/components/settings-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -151,7 +151,9 @@ export function QuizGame() {
             </h2>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-            {category.questions.map((q) => {
+            {POINTS.map((p) => {
+              const q = roundQuestion(game, category, p);
+              if (!q) return null;
               const used = game.used.includes(questionId(category.id, q.points));
               return (
                 <button
@@ -175,7 +177,7 @@ export function QuizGame() {
         /* الشاشة الرئيسية: كل الفئات */
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {categories.map((c) => {
-            const left = c.questions.filter((q) => !game.used.includes(questionId(c.id, q.points))).length;
+            const left = POINTS.filter((p) => !game.used.includes(questionId(c.id, p))).length;
             return (
               <button
                 key={c.id}
@@ -330,7 +332,7 @@ export function QuizGame() {
           <AlertDialogHeader>
             <AlertDialogTitle>بدء لعبة جديدة؟</AlertDialogTitle>
             <AlertDialogDescription>
-              ستُصفَّر النقاط وتعود كل الأسئلة متاحة. ملفات الفرق وطريقة اللعب تبقى كما هي.
+              ستُصفَّر النقاط وتظهر أسئلة جديدة لم تُلعب من قبل. ملفات الفرق وطريقة اللعب تبقى كما هي.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
