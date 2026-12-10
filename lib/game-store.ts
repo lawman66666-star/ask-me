@@ -49,6 +49,7 @@ export type GameState = {
   seen: string[]; // أسئلتك التي ظهرت من قبل
   liveToken: string | null; // مفتاح جلسة Open Trivia (يمنع تكرار الأسئلة المباشرة)
   aiSeen: string[]; // آخر أسئلة الذكاء الاصطناعي، تُرسل إليه حتى لا يكررها
+  aiTopic: string; // الموضوع الذي كتبه اللاعب لأسئلة الذكاء الاصطناعي (فارغ = المركبات)
   nextFirst: Team; // من يبدأ اللعبة القادمة (يتبادل الفريقان البدء)
   round: Round | null; // null = صفحة البداية
 };
@@ -67,9 +68,14 @@ const EMPTY: GameState = {
   seen: [],
   liveToken: null,
   aiSeen: [],
+  aiTopic: "",
   nextFirst: 0,
   round: null,
 };
+
+// سبب فشل أسئلة الذكاء الاصطناعي، لشاشة الخطأ: رقم الخطأ (Status Code) ونوعه
+export type AiFailure = { status: number | null; code: string };
+export const AI_TOPIC_MAX = 60;
 
 // ===== أدوات =====
 
@@ -156,6 +162,7 @@ function load(): GameState {
       seen: Array.isArray(p.seen) ? p.seen : [],
       liveToken: typeof p.liveToken === "string" ? p.liveToken : null,
       aiSeen: Array.isArray(p.aiSeen) ? p.aiSeen : [],
+      aiTopic: typeof p.aiTopic === "string" ? p.aiTopic.slice(0, AI_TOPIC_MAX) : "",
       nextFirst: p.nextFirst === 1 ? 1 : 0,
       round: validRound(p.round) ? p.round : null,
     };
@@ -185,7 +192,8 @@ export function useGame() {
 
   // يبدأ لعبة جديدة من 5 أسئلة من المصدر المختار.
   // إذا تعذّر الوصول إلى الأسئلة المباشرة، تُستعمل أسئلتك ويُخبَر اللاعبون.
-  async function startGame(source: Source) {
+  // أما أسئلة الذكاء الاصطناعي فإذا فشلت لا تبدأ اللعبة، ويرجع سبب الفشل لشاشة الخطأ.
+  async function startGame(source: Source): Promise<AiFailure | null> {
     const first = load().nextFirst;
     let liveToken = load().liveToken;
     let roundSource: Source = "mine";
@@ -217,33 +225,50 @@ export function useGame() {
 
     let aiSeen = load().aiSeen;
     if (source === "ai") {
+      let res: Response;
       try {
-        const res = await fetch("/api/ai-questions", {
+        res = await fetch("/api/ai-questions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ avoid: aiSeen }),
-          signal: AbortSignal.timeout(70000),
+          body: JSON.stringify({ avoid: aiSeen, topic: load().aiTopic.trim() }),
+          signal: AbortSignal.timeout(75000),
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !Array.isArray(data.questions)) throw new Error(data.error ?? `HTTP ${res.status}`);
-        questions = (data.questions as { question: string; options: RoundQuestion["options"]; answer: string; topic: string }[]).map((q) => ({
-          key: `ai|${q.question}`,
-          label: `ذكاء اصطناعي · ${q.topic}`,
-          icon: "🤖",
-          question: q.question,
-          answer: q.answer,
-          options: q.options,
-          order: shuffle([0, 1, 2, 3]),
-        }));
-        roundSource = "ai";
-        aiSeen = [...aiSeen, ...questions.map((q) => q.question)].slice(-60);
       } catch (err) {
         console.warn("أسئلة الذكاء الاصطناعي غير متاحة:", err);
-        notice =
-          err instanceof Error && err.message === "no-key"
-            ? "أسئلة الذكاء الاصطناعي غير مفعّلة بعد على هذا الموقع، فبدأنا اللعبة بأسئلتك."
-            : "تعذّر الحصول على أسئلة الذكاء الاصطناعي الآن (تأكد من الإنترنت)، فبدأنا اللعبة بأسئلتك.";
+        const timeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+        return { status: null, code: timeout ? "timeout" : "network" };
       }
+      // الرد قد يكون مكسورًا: لا ننهار أبدًا، بل نرجع رقم الخطأ لشاشة الخطأ
+      const data = await res.json().catch(() => null);
+      const list: unknown = data?.questions;
+      const valid =
+        Array.isArray(list) &&
+        list.length >= ROUND_SIZE &&
+        list.every(
+          (q) =>
+            typeof q?.question === "string" &&
+            Array.isArray(q?.options) &&
+            q.options.length === 4 &&
+            q.options.every((o: unknown) => typeof o === "string")
+        );
+      if (!res.ok || !valid) {
+        console.warn("أسئلة الذكاء الاصطناعي غير متاحة:", res.status, data);
+        return { status: res.status, code: typeof data?.error === "string" ? data.error : "bad-output" };
+      }
+      questions = (list as { question: string; options: RoundQuestion["options"]; answer?: string; topic?: string }[])
+        .slice(0, ROUND_SIZE)
+        .map((q) => ({
+          key: `ai|${q.question}`,
+          label: `ذكاء اصطناعي · ${q.topic || "أسئلة"}`,
+          icon: "🤖",
+          question: q.question,
+          answer: typeof q.answer === "string" ? q.answer : `الجواب الصحيح: ${q.options[0]}`,
+          options: q.options,
+          // مكان الجواب الصحيح يتغير في كل سؤال
+          order: shuffle([0, 1, 2, 3]),
+        }));
+      roundSource = "ai";
+      aiSeen = [...aiSeen, ...questions.map((q) => q.question)].slice(-60);
     }
 
     let seen = load().seen;
@@ -269,6 +294,7 @@ export function useGame() {
         notice,
       },
     });
+    return null;
   }
 
   // يسجّل جواب السؤال الحالي (0 = صحيح، -1 = خطأ في الجواب المفتوح)
@@ -308,5 +334,9 @@ export function useGame() {
     save({ ...load(), teams, mode });
   }
 
-  return { game, startGame, answer, next, goHome, setSource, saveSettings };
+  function setAiTopic(aiTopic: string) {
+    save({ ...load(), aiTopic: aiTopic.slice(0, AI_TOPIC_MAX) });
+  }
+
+  return { game, startGame, answer, next, goHome, setSource, saveSettings, setAiTopic };
 }

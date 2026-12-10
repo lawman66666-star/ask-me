@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { Check, Eye, Globe, Home, Loader2, Play, RotateCcw, Settings, Sparkles, Trophy, TriangleAlert, X, BookOpen } from "lucide-react";
 import {
+  AI_TOPIC_MAX,
   MY_QUESTIONS_COUNT,
+  type AiFailure,
   ROUND_SIZE,
   scoresOf,
   turnOf,
@@ -15,6 +17,7 @@ import {
 import { SettingsDialog, TEAM_STYLES } from "@/components/settings-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,8 +33,10 @@ import { cn } from "@/lib/utils";
 const LETTERS = ["أ", "ب", "ج", "د"];
 
 export function QuizGame() {
-  const { game, startGame, answer, next, goHome, setSource, saveSettings } = useGame();
+  const { game, startGame, answer, next, goHome, setSource, saveSettings, setAiTopic } = useGame();
   const [loading, setLoading] = useState(false);
+  // سبب فشل أسئلة الذكاء الاصطناعي (يُظهر شاشة الخطأ)، أو null
+  const [aiFailure, setAiFailure] = useState<AiFailure | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmHome, setConfirmHome] = useState(false);
   // هل أسئلة الذكاء الاصطناعي مفعّلة على هذا الخادم؟ (null = لم نعرف بعد)
@@ -51,12 +56,28 @@ export function QuizGame() {
 
   async function start(source: Source) {
     setLoading(true);
+    setAiFailure(null);
     try {
-      await startGame(source);
+      const failure = await startGame(source);
+      if (failure) {
+        goHome();
+        setAiFailure(failure);
+      }
+    } catch (err) {
+      // احتياط أخير: أي خطأ غير متوقع يُظهر شاشة الخطأ بدل أن تنهار اللعبة
+      console.error(err);
+      if (source === "ai") setAiFailure({ status: null, code: "unexpected" });
     } finally {
       setLoading(false);
     }
   }
+
+  function playMine() {
+    setSource("mine");
+    start("mine");
+  }
+
+  const aiLoading = loading && source === "ai";
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6">
@@ -91,14 +112,28 @@ export function QuizGame() {
         </div>
       </header>
 
-      {!round ? (
+      {aiLoading ? (
+        <AiLoadingScreen topic={game.aiTopic.trim()} />
+      ) : aiFailure && !round ? (
+        <AiErrorScreen
+          failure={aiFailure}
+          onRetry={() => start("ai")}
+          onMine={playMine}
+          onBack={() => setAiFailure(null)}
+        />
+      ) : !round ? (
         <StartScreen
           teams={game.teams}
           source={source}
           aiEnabled={aiEnabled}
+          aiTopic={game.aiTopic}
           firstTeam={game.teams[game.nextFirst]}
           loading={loading}
-          onSource={setSource}
+          onSource={(s) => {
+            setAiFailure(null);
+            setSource(s);
+          }}
+          onTopic={setAiTopic}
           onStart={() => start(source)}
         />
       ) : (
@@ -161,23 +196,98 @@ export function QuizGame() {
   );
 }
 
+// ===== شاشة التحميل: الذكاء الاصطناعي يكتب الأسئلة =====
+
+function AiLoadingScreen({ topic }: { topic: string }) {
+  return (
+    <section role="status" className="flex flex-1 flex-col items-center justify-center gap-5 py-10 text-center">
+      <span className="relative flex size-24 items-center justify-center rounded-full bg-[#DDF3F7]">
+        <Sparkles className="size-10 animate-pulse text-[#0B4F8A]" />
+        <Loader2 className="absolute inset-0 size-24 animate-spin text-[#19B5C9]" strokeWidth={1.2} />
+      </span>
+      <div className="flex flex-col gap-2">
+        <h2 className="text-3xl font-black text-primary">جارٍ كتابة أسئلتك…</h2>
+        <p className="text-lg font-bold">{topic ? `الموضوع: ${topic}` : "الموضوع: المركبات"}</p>
+        <p className="text-muted-foreground">الذكاء الاصطناعي المجاني أبطأ من الأسئلة الأخرى، وقد يحتاج حتى دقيقة.</p>
+      </div>
+    </section>
+  );
+}
+
+// ===== شاشة الخطأ: رسالة لطيفة، وحاول مرة أخرى، ورقم الخطأ بخط صغير =====
+
+function aiFailureText({ status, code }: AiFailure): string {
+  if (code === "no-key") return "أسئلة الذكاء الاصطناعي غير مفعّلة على هذا الموقع.";
+  if (code === "too-fast") return "طلبات كثيرة بسرعة. انتظر بضع ثوانٍ ثم حاول مرة أخرى.";
+  if (code === "bad-output") return "كتب الذكاء الاصطناعي ردًا لم نستطع قراءته. هذا يحدث أحيانًا مع النماذج المجانية، وغالبًا تنجح المحاولة الثانية.";
+  if (code === "timeout") return "تأخر الذكاء الاصطناعي في الرد هذه المرة.";
+  if (code === "network") return "تعذّر الاتصال. تأكد من الإنترنت ثم حاول مرة أخرى.";
+  if (code === "upstream") return "خدمة الذكاء الاصطناعي مزدحمة الآن، أو وصلنا إلى الحد المجاني اليومي.";
+  if (status && status >= 500) return "حدث خطأ في الخادم أثناء تجهيز الأسئلة.";
+  return "حدث خطأ غير متوقع أثناء تجهيز الأسئلة.";
+}
+
+function AiErrorScreen({
+  failure,
+  onRetry,
+  onMine,
+  onBack,
+}: {
+  failure: AiFailure;
+  onRetry: () => void;
+  onMine: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <section role="alert" className="flex flex-1 flex-col items-center justify-center gap-5 py-10 text-center">
+      <span className="flex size-20 items-center justify-center rounded-full bg-[#FFF2CC] text-4xl">😕</span>
+      <div className="flex max-w-md flex-col gap-2">
+        <h2 className="text-3xl font-black text-primary">لم نستطع تجهيز الأسئلة</h2>
+        <p className="text-lg">{aiFailureText(failure)}</p>
+      </div>
+      <div className="flex w-full max-w-sm flex-col gap-2">
+        {failure.code !== "no-key" && (
+          <Button size="lg" className="h-12 text-base" onClick={onRetry}>
+            <RotateCcw />
+            حاول مرة أخرى
+          </Button>
+        )}
+        <Button size="lg" variant="outline" className="h-12 text-base" onClick={onMine}>
+          <BookOpen />
+          العب بأسئلتي بدلًا منها
+        </Button>
+        <Button variant="ghost" onClick={onBack}>
+          تغيير الموضوع
+        </Button>
+      </div>
+      <p dir="ltr" className="text-xs text-muted-foreground">
+        رمز الخطأ: {failure.status ?? "—"} · {failure.code}
+      </p>
+    </section>
+  );
+}
+
 // ===== صفحة البداية: اسم اللعبة، ومصدر الأسئلة، وزر ابدأ =====
 
 function StartScreen({
   teams,
   source,
   aiEnabled,
+  aiTopic,
   firstTeam,
   loading,
   onSource,
+  onTopic,
   onStart,
 }: {
   teams: [TeamProfile, TeamProfile];
   source: Source;
   aiEnabled: boolean | null;
+  aiTopic: string;
   firstTeam: TeamProfile;
   loading: boolean;
   onSource: (s: Source) => void;
+  onTopic: (t: string) => void;
   onStart: () => void;
 }) {
   const sources = [
@@ -197,9 +307,10 @@ function StartScreen({
       value: "ai" as const,
       icon: Sparkles,
       title: "أسئلة الذكاء الاصطناعي",
-      text: "يكتب الذكاء الاصطناعي (نماذج مجانية) 5 أسئلة جديدة بالعربية. التجهيز قد يستغرق دقيقة، ويحتاج إنترنت.",
+      text: "اكتب أي موضوع، فيكتب الذكاء الاصطناعي (نماذج مجانية) 5 أسئلة عنه بالعربية. يحتاج إنترنت.",
     },
   ];
+  const aiOn = source === "ai" && aiEnabled !== false;
 
   return (
     <section className="flex flex-1 flex-col items-center justify-center gap-7 py-6 text-center">
@@ -269,10 +380,36 @@ function StartScreen({
         </div>
       </div>
 
+      {/* خانة الموضوع: تظهر فقط عند اختيار أسئلة الذكاء الاصطناعي */}
+      {aiOn && (
+        <form
+          className="flex w-full max-w-md flex-col gap-2 text-start"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!loading) onStart();
+          }}
+        >
+          <label htmlFor="ai-topic" className="text-sm font-bold">
+            عن ماذا نسألكم؟
+          </label>
+          <Input
+            id="ai-topic"
+            value={aiTopic}
+            maxLength={AI_TOPIC_MAX}
+            disabled={loading}
+            onChange={(e) => onTopic(e.target.value)}
+            placeholder="مثلًا: كرة القدم، تاريخ الكويت، الفضاء…"
+            className="h-12 rounded-xl bg-card text-base"
+            autoComplete="off"
+          />
+          <p className="text-xs text-muted-foreground">اكتب أي موضوع. إذا تركته فارغًا تأتي أسئلة عن المركبات.</p>
+        </form>
+      )}
+
       <div className="flex w-full flex-col items-center gap-2">
         <Button size="lg" className="h-14 w-full max-w-xs rounded-2xl text-xl font-extrabold" disabled={loading} onClick={onStart}>
-          {loading ? <Loader2 className="size-5 animate-spin" /> : <Play className="size-5" />}
-          {loading ? "جارٍ تجهيز الأسئلة…" : "ابدأ"}
+          {loading ? <Loader2 className="size-5 animate-spin" /> : aiOn ? <Sparkles className="size-5" /> : <Play className="size-5" />}
+          {loading ? "جارٍ تجهيز الأسئلة…" : aiOn ? "اسألني!" : "ابدأ"}
         </Button>
         <p className="text-sm text-muted-foreground">
           يبدأ: {firstTeam.avatar} {firstTeam.name}
