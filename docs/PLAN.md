@@ -52,7 +52,7 @@ docs/             PRD.md, PLAN.md
   - **Commit:** `Add question screen and scoring`
 
 ### Phase 3: Launch
-- [ ] **5. Push to GitHub** (only after the owner says yes, and private or public)
+- [x] **5. Push to GitHub** (only after the owner says yes, and private or public)
 - [ ] **6. Publish on Vercel** and share the link.
 - [ ] **7. Pilot:** play one full game with friends, note fixes.
 
