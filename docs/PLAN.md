@@ -59,23 +59,23 @@ docs/             PRD.md, PLAN.md
 - [ ] **7. Pilot:** play one full game with friends, note fixes.
 
 ### Phase 4: Settings, choices and new look
-- [ ] **7b. Swimming design system**
+- [x] **7b. Swimming design system**
   - Tajawal font; theme colors in `app/globals.css` from the PRD design table.
   - Team 1 blue (#0B4F8A), Team 2 yellow (#FFC845).
   - **Try it:** home page looks like the swimming app (light blue page, blue buttons, Tajawal text) on phone and laptop.
   - **Commit:** `Apply swimming app design system`
-- [ ] **8. Settings and team profiles**
+- [x] **8. Settings and team profiles**
   - Settings button → dialog with two tabs: Teams and Game mode.
   - Each team profile: name, emoji avatar, player names (one per line). Saved in the browser; kept on "New game".
   - **Try it:** rename Team 1, pick an avatar, add 3 players, refresh — profile stays.
   - **Commit:** `Add settings and team profiles`
-- [ ] **9. Four-choice game mode**
+- [x] **9. Four-choice game mode**
   - Every question has 4 options (1 correct). Options are shuffled.
   - Turns: teams take turns; the team in turn answers. Correct → points, wrong → shows the right answer, no points.
   - Game mode setting: "4 choices" (default) or "open answer" (old way).
   - **Try it:** pick a wrong option — red on it, green on the right one, score does not change, turn moves to the other team.
   - **Commit:** `Add four-choice mode with turns`
-- [ ] **10. Publish the update**
+- [x] **10. Publish the update**
   - Push to GitHub; Vercel updates the same link.
   - **Try it:** open https://ask-me-alpha-five.vercel.app on a phone; old saved game still opens without errors.
   - **Commit:** (no new code; push only)
