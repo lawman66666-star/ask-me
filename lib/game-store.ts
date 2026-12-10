@@ -1,32 +1,62 @@
 "use client";
 
-// حالة اللعبة (النقاط والأسئلة المستعملة) محفوظة داخل المتصفح،
-// حتى لا تضيع إذا أُعيد تحميل الصفحة.
+// حالة اللعبة محفوظة داخل المتصفح فقط، حتى لا تضيع إذا أُعيد تحميل الصفحة:
+// النقاط، والأسئلة المستعملة، ودور أي فريق، وملفات الفرق، وطريقة اللعب.
 import { useSyncExternalStore } from "react";
 
 const KEY = "askme-game-v1";
 
 export type Team = 0 | 1;
+export type GameMode = "choices" | "open";
+
+export type TeamProfile = {
+  name: string;
+  avatar: string;
+  players: string[];
+};
 
 export type GameState = {
   scores: [number, number];
   used: string[];
+  turn: Team;
+  mode: GameMode;
+  teams: [TeamProfile, TeamProfile];
 };
 
-const EMPTY: GameState = { scores: [0, 0], used: [] };
+export const AVATARS = ["🚗", "🏎️", "🚙", "🛻", "🚚", "🏍️", "🚜", "🚒", "🚓", "🚑", "🚌", "✈️"];
+
+const DEFAULT_TEAMS: [TeamProfile, TeamProfile] = [
+  { name: "الفريق الأول", avatar: "🏎️", players: [] },
+  { name: "الفريق الثاني", avatar: "🚙", players: [] },
+];
+
+const EMPTY: GameState = {
+  scores: [0, 0],
+  used: [],
+  turn: 0,
+  mode: "choices",
+  teams: DEFAULT_TEAMS,
+};
 
 let state: GameState | null = null;
 const listeners = new Set<() => void>();
 
+// يقرأ الحالة المحفوظة ويكمل أي جزء ناقص بالقيم الافتراضية
 function load(): GameState {
   if (state) return state;
   try {
     const raw = window.localStorage.getItem(KEY);
-    const parsed = raw ? (JSON.parse(raw) as GameState) : null;
-    state =
-      parsed && Array.isArray(parsed.scores) && Array.isArray(parsed.used)
-        ? parsed
-        : EMPTY;
+    const p = raw ? (JSON.parse(raw) as Partial<GameState>) : {};
+    state = {
+      scores: Array.isArray(p.scores) && p.scores.length === 2 ? p.scores : EMPTY.scores,
+      used: Array.isArray(p.used) ? p.used : [],
+      turn: p.turn === 1 ? 1 : 0,
+      mode: p.mode === "open" ? "open" : "choices",
+      teams:
+        Array.isArray(p.teams) && p.teams.length === 2
+          ? [{ ...DEFAULT_TEAMS[0], ...p.teams[0] }, { ...DEFAULT_TEAMS[1], ...p.teams[1] }]
+          : DEFAULT_TEAMS,
+    };
   } catch {
     state = EMPTY;
   }
@@ -55,18 +85,29 @@ export function questionId(categoryId: string, points: number) {
 export function useGame() {
   const game = useSyncExternalStore(subscribe, load, () => EMPTY);
 
-  // يسجّل السؤال كمستعمل، ويضيف النقاط للفريق الفائز (أو لا أحد)
+  // يسجّل السؤال كمستعمل، ويضيف النقاط للفائز (أو لا أحد)، وينقل الدور للفريق الآخر
   function finishQuestion(id: string, points: number, winner: Team | null) {
     const current = load();
     if (current.used.includes(id)) return;
     const scores: [number, number] = [...current.scores];
     if (winner !== null) scores[winner] += points;
-    save({ scores, used: [...current.used, id] });
+    save({
+      ...current,
+      scores,
+      used: [...current.used, id],
+      turn: current.turn === 0 ? 1 : 0,
+    });
   }
 
+  // لعبة جديدة: تصفير النقاط والأسئلة، مع الإبقاء على ملفات الفرق وطريقة اللعب
   function newGame() {
-    save(EMPTY);
+    const current = load();
+    save({ ...current, scores: [0, 0], used: [], turn: 0 });
   }
 
-  return { game, finishQuestion, newGame };
+  function saveSettings(teams: [TeamProfile, TeamProfile], mode: GameMode) {
+    save({ ...load(), teams, mode });
+  }
+
+  return { game, finishQuestion, newGame, saveSettings };
 }
