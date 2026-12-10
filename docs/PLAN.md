@@ -53,7 +53,7 @@ docs/             PRD.md, PLAN.md
 
 ### Phase 3: Launch
 - [x] **5. Push to GitHub** (only after the owner says yes, and private or public)
-- [ ] **6. Publish on Vercel** and share the link.
+- [x] **6. Publish on Vercel** — https://ask-me-me-2606.vercel.app
 - [ ] **7. Pilot:** play one full game with friends, note fixes.
 
 ## Data
