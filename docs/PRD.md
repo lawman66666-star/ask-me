@@ -47,7 +47,12 @@ Not included: accounts, online play between different devices.
   13. Safety systems
   14. Heavy equipment (loaders, cranes, tractors)
   15. Emergency and special vehicles
-- **Teams:** two, fixed names "Team 1" and "Team 2" (in Arabic). Scores shown at the top of every screen.
+- **Teams:** two. Scores shown at the top of every screen.
+- **Settings button** (added after launch, owner's request):
+  - **Team profiles:** each team has a name, an emoji avatar and a list of player names. Kept when a new game starts.
+  - **Game mode:** "4 choices" (default) or "open answer".
+- **4 choices mode:** every question shows 4 options (1 correct, shuffled). Teams take turns; the team in turn answers. Correct → it gets the points. Wrong → the right option is shown, no points. Then the turn passes to the other team.
+- **Open answer mode:** the first-version flow (show answer, then pick Team 1 / Team 2 / No one).
 - **Used questions:** a played question card turns grey and cannot be opened again.
 - **Saved game:** score and used questions are kept in the browser, so a page refresh does not lose the game.
 - **New game** button resets everything (asks "Are you sure?").
@@ -56,26 +61,27 @@ Not included: accounts, online play between different devices.
 - **Hosting:** Vercel, free, public link.
 
 ### Later versions
-- Timer, team names, helper cards, pictures with questions.
+- Timer, helper cards, pictures with questions.
 
 ## 5. Screens
 1. Home: game title, scores, grid of 15 category cards, "New game" button.
 2. Category: 5 point cards (100–500), grey when used, back button.
-3. Question: question text, "Show answer" button, then the answer and three buttons: Team 1 / Team 2 / No one.
-4. Not found page.
+3. Question: question text, whose turn it is, then 4 options (or "Show answer" in open mode), then the result and a "Next" button.
+4. Settings: two tabs — Teams (name, avatar, players) and Game mode.
+5. Not found page.
 
 ## 6. Data
 | Item | Key fields |
 |---|---|
 | Category | id (slug), title, icon |
-| Question | id, category id, points, question, answer |
-| Game state (in browser only) | team 1 score, team 2 score, used question ids |
+| Question | points, question, answer (explanation), 4 options (first is correct) |
+| Game state (in browser only) | scores, used question ids, whose turn, team profiles, game mode |
 
-No database. No personal data.
+No database. Player names stay only in the browser of the device that plays; nothing is sent anywhere.
 
 ## 7. Out of scope (first version)
 - Accounts, database, admin panel.
-- Timer, helper cards, team names, pictures.
+- Timer, helper cards, pictures.
 - Playing from two different devices.
 
 ## 8. Success (proposed)

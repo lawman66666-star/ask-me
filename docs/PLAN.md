@@ -56,8 +56,21 @@ docs/             PRD.md, PLAN.md
 - [x] **6. Publish on Vercel** — https://ask-me-alpha-five.vercel.app
 - [ ] **7. Pilot:** play one full game with friends, note fixes.
 
+### Phase 4: Settings and choices
+- [ ] **8. Settings and team profiles**
+  - Settings button → dialog with two tabs: Teams and Game mode.
+  - Each team profile: name, emoji avatar, player names (one per line). Saved in the browser; kept on "New game".
+  - **Try it:** rename Team 1, pick an avatar, add 3 players, refresh — profile stays.
+  - **Commit:** `Add settings and team profiles`
+- [ ] **9. Four-choice game mode**
+  - Every question has 4 options (1 correct). Options are shuffled.
+  - Turns: teams take turns; the team in turn answers. Correct → points, wrong → shows the right answer, no points.
+  - Game mode setting: "4 choices" (default) or "open answer" (old way).
+  - **Try it:** pick a wrong option — red on it, green on the right one, score does not change, turn moves to the other team.
+  - **Commit:** `Add four-choice mode with turns`
+
 ## Data
-No database tables. Two kinds of items in `data/questions.ts`: Category (id, title, icon) and Question (id, categoryId, points, question, answer).
+No database tables. Two kinds of items in `data/questions.ts`: Category (id, title, icon) and Question (points, question, answer, options — 4 items, the first is correct).
 
 ## Decisions needed
 | Decision | Blocks |
