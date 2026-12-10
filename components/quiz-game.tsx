@@ -219,6 +219,8 @@ function AiLoadingScreen({ topic }: { topic: string }) {
 function aiFailureText({ status, code }: AiFailure): string {
   if (code === "no-key") return "أسئلة الذكاء الاصطناعي غير مفعّلة على هذا الموقع.";
   if (code === "too-fast") return "طلبات كثيرة بسرعة. انتظر بضع ثوانٍ ثم حاول مرة أخرى.";
+  if (code === "daily-limit")
+    return "انتهى الحد المجاني اليومي لأسئلة الذكاء الاصطناعي (نحو 50 طلبًا في اليوم). يتجدد الحد غدًا، ويمكنكم اللعب بأسئلتي الآن.";
   if (code === "bad-output") return "كتب الذكاء الاصطناعي ردًا لم نستطع قراءته. هذا يحدث أحيانًا مع النماذج المجانية، وغالبًا تنجح المحاولة الثانية.";
   if (code === "timeout") return "تأخر الذكاء الاصطناعي في الرد هذه المرة.";
   if (code === "network") return "تعذّر الاتصال. تأكد من الإنترنت ثم حاول مرة أخرى.";

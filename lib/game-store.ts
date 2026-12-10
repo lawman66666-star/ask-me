@@ -268,7 +268,7 @@ export function useGame() {
           order: shuffle([0, 1, 2, 3]),
         }));
       roundSource = "ai";
-      aiSeen = [...aiSeen, ...questions.map((q) => q.question)].slice(-60);
+      aiSeen = [...aiSeen, ...questions.map((q) => q.question)].slice(-15);
     }
 
     let seen = load().seen;

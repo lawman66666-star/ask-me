@@ -131,7 +131,8 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}));
   // الأسئلة التي ظهرت من قبل، حتى لا يكررها الذكاء الاصطناعي
   const avoid: string[] = Array.isArray(body?.avoid)
-    ? body.avoid.filter((s: unknown) => typeof s === "string").slice(-60).map((s: string) => s.slice(0, 200))
+    ? // آخر 15 فقط: القائمة الطويلة تجعل النموذج يفكّر طويلًا حتى ينفد حدّه قبل أن يكتب الجواب
+      body.avoid.filter((s: unknown) => typeof s === "string").slice(-15).map((s: string) => s.slice(0, 200))
     : [];
   // الموضوع الذي كتبه اللاعب. إذا تُرك فارغًا نسأل عن المركبات كما في السابق.
   const topic = cleanTopic(body?.topic);
@@ -185,6 +186,8 @@ export async function POST(request: Request) {
           model,
           // بعض النماذج "تفكّر" قبل الكتابة، فنترك حدًّا كبيرًا حتى لا ينقطع الجواب
           max_tokens: 6000,
+          // تفكير قصير: يكفي لكتابة أسئلة مسابقة، ويترك مكانًا للجواب، ويجعل الرد أسرع
+          reasoning: { effort: "low" },
           temperature: 0.8,
           messages: [
             { role: "system", content: "أنت كاتب أسئلة مسابقات دقيق. تجيب بصيغة JSON فقط." },
@@ -210,7 +213,11 @@ export async function POST(request: Request) {
       if (rescued.length > all.length) all = rescued;
     }
     if (all.length < COUNT) {
-      console.error(`${model}: only ${all.length} readable questions (${text.length} chars)`, text.slice(-200));
+      const c = data?.choices?.[0];
+      console.error(
+        `${model}: only ${all.length} readable questions (${text.length} chars, finish=${c?.finish_reason}/${c?.native_finish_reason}, tokens=${JSON.stringify(data?.usage?.completion_tokens_details ?? null)})`,
+        text.slice(-200)
+      );
       throw new AiError("bad-output");
     }
     return all.slice(0, COUNT);
@@ -256,6 +263,9 @@ export async function POST(request: Request) {
     const list = (Array.isArray(errs) ? errs : [errs]).filter((e): e is AiError => e instanceof AiError);
     const bad = list.find((e) => e.kind === "bad-output");
     const up = list.find((e) => e.kind === "upstream");
+    // OpenRouter يرد 429 عند انتهاء الحد المجاني اليومي (نحو 50 طلبًا في اليوم)
+    if (list.some((e) => e.kind === "upstream" && e.upstream === 429))
+      return Response.json({ error: "daily-limit" }, { status: 429 });
     if (bad) return Response.json({ error: "bad-output" }, { status: 502 });
     if (up) return Response.json({ error: "upstream", upstream: up.upstream ?? null }, { status: 502 });
     return Response.json({ error: "timeout" }, { status: 504 });
