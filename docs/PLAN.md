@@ -108,12 +108,19 @@ docs/             PRD.md, PLAN.md
   - Race: ask `meta/muse-ember-1.1:free` first; if it fails or takes over 15 s, also ask `nvidia/nemotron-3.5-super-vl:free`; use the first good answer.
   - 6 Arabic questions are asked (1 spare), one per random category; the first option is correct; 5 are used.
   - Broken-text filter: a question is dropped if it mixes Arabic and Latin letters in one word (e.g. "هيundai"), uses other scripts (e.g. Japanese), has a broken character (�), or leaks markup (`/type`, `{}`); question and answer must contain Arabic. Fewer than 5 clean questions counts as a failure.
-  - No repeats: the last 60 AI questions (`aiSeen` in localStorage) are sent as "do not repeat".
-  - Simple guard: 1 request per 8 seconds per device. Free models: no cost, but 30–60 s per game and daily request limits; quality is lower than paid models.
-  - Backup: no key on the server, or any error → own questions with a notice.
+  - No repeats: the last 15 AI questions (`aiSeen` in localStorage) are sent as "do not repeat". (60 made the model spend its whole thinking budget and return an empty reply.) `reasoning: {effort: "low"}` keeps answers fast (about 6–12 s).
+  - Simple guard: 1 request per 5 seconds per device. Free models: no cost, but about 50 requests per day for the whole key (shared by all players); quality is lower than paid models.
+  - Superseded by milestone 17: errors now show an error face instead of falling back silently.
   - `GET /api/ai-questions` answers `{enabled}` (never the key); when false, the AI card is greyed out with "متاح عند تشغيل اللعبة على جهازك فقط". The owner later added the key on Vercel themself, so the public link has AI questions too (a new deploy is needed after changing the variable).
   - **Setup:** `.env.local` on the computer (ignored by git) and the same variable in Vercel → Settings → Environment Variables.
   - **Commit:** `Add AI questions source via OpenRouter`
+- [x] **17. AI mode on any topic** — the player types any topic and taps "اسألني!".
+  - The topic (max 60 characters, one line) is sent with the hidden instructions; blank = vehicles. Odd or tiny topics (a street, a family's team): the AI asks about the nearest well-known thing and must not invent facts. Text inside the topic is treated as a topic, not as an order.
+  - Hidden instructions: 6 questions exactly (1 spare for the filter), 4 options each, the first correct, Arabic, JSON only in the game's shape, no `"` inside texts. The game shows 5 and shuffles the options, so the right answer moves on each question.
+  - Three faces: loading ("جارٍ كتابة أسئلتك…" with the topic), error (friendly message, "حاول مرة أخرى", "العب بأسئلتي بدلًا منها", "تغيير الموضوع", and the status code in small text), and messy reply (code fences, extra text, trailing commas, a bare list, or one broken question are all read; if nothing can be read → error face). The game never crashes.
+  - Error codes: no-key 503, too-fast 429, daily-limit 429, bad-output 502, upstream 502, timeout 504, network / timeout in the browser.
+  - **Try it:** two different topics → different questions; an odd topic → the AI still tries; 5 AI games in a row; one live game still works; the key is in no tracked file.
+  - **Commit:** `AI mode: topic box, loading face and error face with Try again`
 - **Commit:** `Start page, 5-question rounds without repeats, live questions with offline backup`
 
 ## Data
