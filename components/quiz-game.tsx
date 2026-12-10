@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Eye, Globe, Home, Loader2, Play, RotateCcw, Settings, Trophy, TriangleAlert, X, BookOpen } from "lucide-react";
+import { Check, Eye, Globe, Home, Loader2, Play, RotateCcw, Settings, Sparkles, Trophy, TriangleAlert, X, BookOpen } from "lucide-react";
 import {
   MY_QUESTIONS_COUNT,
   ROUND_SIZE,
@@ -179,6 +179,12 @@ function StartScreen({
       title: "أسئلة مباشرة",
       text: "أسئلة جديدة من موقع Open Trivia، مترجمة آليًا إلى العربية. تحتاج إنترنت.",
     },
+    {
+      value: "ai" as const,
+      icon: Sparkles,
+      title: "أسئلة الذكاء الاصطناعي",
+      text: "يكتب الذكاء الاصطناعي 5 أسئلة جديدة بالعربية في كل لعبة. تحتاج إنترنت.",
+    },
   ];
 
   return (
@@ -206,7 +212,7 @@ function StartScreen({
       {/* مبدّل مصدر الأسئلة */}
       <div className="flex w-full flex-col gap-2">
         <p className="text-sm font-bold text-muted-foreground">مصدر الأسئلة</p>
-        <div role="radiogroup" aria-label="مصدر الأسئلة" className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+        <div role="radiogroup" aria-label="مصدر الأسئلة" className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
           {sources.map((s) => {
             const on = source === s.value;
             return (

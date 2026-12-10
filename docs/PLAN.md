@@ -103,7 +103,14 @@ docs/             PRD.md, PLAN.md
   - The site allows 1 request every 5 seconds: the token is fetched when "Live" is picked, and a 429 reply waits and retries.
   - If opentdb cannot be reached, the game uses your own questions and shows a yellow notice. If translation fails, questions stay in English with a notice.
   - **Try it:** airplane mode → Start with "Live" → the game starts with your questions and a notice. Switch sources — both work.
-- [ ] **16. AI questions** (Thursday): a third source on the start screen.
+- [x] **16. AI questions** — third source on the start screen ("أسئلة الذكاء الاصطناعي").
+  - Server route `app/api/ai-questions/route.ts` calls OpenRouter (model `anthropic/claude-haiku-5.5`, low reasoning) with the key from `OPENROUTER_API_KEY`. The key never reaches the browser.
+  - 5 Arabic questions per game, one per random category; the first option is correct; the output is checked (4 different options) before use.
+  - No repeats: the last 60 AI questions (`aiSeen` in localStorage) are sent as "do not repeat".
+  - Simple guard: 1 request per 8 seconds per device. Cost is about $0.001 per game.
+  - Backup: no key on the server, or any error → own questions with a notice.
+  - **Setup:** `.env.local` on the computer (ignored by git) and the same variable in Vercel → Settings → Environment Variables.
+  - **Commit:** `Add AI questions source via OpenRouter`
 - **Commit:** `Start page, 5-question rounds without repeats, live questions with offline backup`
 
 ## Data

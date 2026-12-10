@@ -12,7 +12,7 @@ export const ROUND_SIZE = 5; // عدد الأسئلة في كل لعبة
 
 export type Team = 0 | 1;
 export type GameMode = "choices" | "open";
-export type Source = "mine" | "live";
+export type Source = "mine" | "live" | "ai";
 
 export type TeamProfile = {
   name: string;
@@ -48,6 +48,7 @@ export type GameState = {
   source: Source; // المصدر الذي اختاره اللاعب في صفحة البداية
   seen: string[]; // أسئلتك التي ظهرت من قبل
   liveToken: string | null; // مفتاح جلسة Open Trivia (يمنع تكرار الأسئلة المباشرة)
+  aiSeen: string[]; // آخر أسئلة الذكاء الاصطناعي، تُرسل إليه حتى لا يكررها
   nextFirst: Team; // من يبدأ اللعبة القادمة (يتبادل الفريقان البدء)
   round: Round | null; // null = صفحة البداية
 };
@@ -65,6 +66,7 @@ const EMPTY: GameState = {
   source: "mine",
   seen: [],
   liveToken: null,
+  aiSeen: [],
   nextFirst: 0,
   round: null,
 };
@@ -150,9 +152,10 @@ function load(): GameState {
         Array.isArray(p.teams) && p.teams.length === 2
           ? [{ ...DEFAULT_TEAMS[0], ...p.teams[0] }, { ...DEFAULT_TEAMS[1], ...p.teams[1] }]
           : DEFAULT_TEAMS,
-      source: p.source === "live" ? "live" : "mine",
+      source: p.source === "live" || p.source === "ai" ? p.source : "mine",
       seen: Array.isArray(p.seen) ? p.seen : [],
       liveToken: typeof p.liveToken === "string" ? p.liveToken : null,
+      aiSeen: Array.isArray(p.aiSeen) ? p.aiSeen : [],
       nextFirst: p.nextFirst === 1 ? 1 : 0,
       round: validRound(p.round) ? p.round : null,
     };
@@ -212,6 +215,37 @@ export function useGame() {
       }
     }
 
+    let aiSeen = load().aiSeen;
+    if (source === "ai") {
+      try {
+        const res = await fetch("/api/ai-questions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ avoid: aiSeen }),
+          signal: AbortSignal.timeout(50000),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !Array.isArray(data.questions)) throw new Error(data.error ?? `HTTP ${res.status}`);
+        questions = (data.questions as { question: string; options: RoundQuestion["options"]; answer: string; topic: string }[]).map((q) => ({
+          key: `ai|${q.question}`,
+          label: `ذكاء اصطناعي · ${q.topic}`,
+          icon: "🤖",
+          question: q.question,
+          answer: q.answer,
+          options: q.options,
+          order: shuffle([0, 1, 2, 3]),
+        }));
+        roundSource = "ai";
+        aiSeen = [...aiSeen, ...questions.map((q) => q.question)].slice(-60);
+      } catch (err) {
+        console.warn("أسئلة الذكاء الاصطناعي غير متاحة:", err);
+        notice =
+          err instanceof Error && err.message === "no-key"
+            ? "أسئلة الذكاء الاصطناعي غير مفعّلة بعد على هذا الموقع، فبدأنا اللعبة بأسئلتك."
+            : "تعذّر الحصول على أسئلة الذكاء الاصطناعي الآن (تأكد من الإنترنت)، فبدأنا اللعبة بأسئلتك.";
+      }
+    }
+
     let seen = load().seen;
     if (!questions) {
       const mine = pickMine(seen);
@@ -224,6 +258,7 @@ export function useGame() {
       source,
       seen,
       liveToken,
+      aiSeen,
       nextFirst: first === 0 ? 1 : 0,
       round: {
         questions,
