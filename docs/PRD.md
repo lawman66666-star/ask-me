@@ -1,34 +1,37 @@
-# PRD: Ask Me — Vehicles Q&A Website
+# PRD: Ask Me — Vehicles Quiz Game
+
+A simple team quiz game about vehicles, played on one screen. Original name and design (same game style as popular Arabic team quiz apps, but no copied name, logo or look).
 
 ## 1. Problem
-People have many questions about vehicles: what kinds exist, what the brand logos and dashboard signs mean, and how to start and drive them.
-- Today they search the web and get long, scattered, often English-only answers.
-- There is no simple Arabic page that groups short, clear answers by topic.
-- The owner wants one link they can share with friends and clients.
+Friends and families like team quiz games, but there is no simple free Arabic game about vehicles (types, brands, signs, how to drive them). The owner wants one link they can share.
 
 ## 2. Users
 | User | Who they are | Main need |
 |---|---|---|
-| Visitor | Anyone with the link, Arabic reader, mostly on a phone | Find a clear answer fast |
-| Owner (admin) | The site owner | Add or change questions without breaking the site |
+| Host | The person holding the phone or laptop | Run the game with few taps |
+| Players | Two teams in the same room | Answer out loud and see the score |
+| Owner | The site owner | Change questions easily |
 
-Not included: user accounts, comments, people asking new questions on the site.
+Not included: accounts, online play between different devices.
 
 ## 3. What each user can do
-**Visitor**
-- See all 15 sections on the home page.
-- Open a section and read its 5 questions.
-- Tap a question to show or hide its answer.
-- Search all questions by a word.
-- Share the site link or a section link.
+**Host**
+- See 15 categories and pick one.
+- See its 5 questions as point cards (100–500) and pick one.
+- Show the question, then tap "Show answer".
+- Give the points to Team 1, Team 2, or no one.
+- Start a new game (scores back to 0).
+
+**Players**
+- Answer out loud and watch the score.
 
 **Owner**
-- Edit questions and answers in one data file, then publish.
+- Edit questions in one data file, then publish.
 
 ## 4. Features
 ### First version
-- **Content:** 15 sections × 5 questions = 75 questions, each with a short answer (2–5 sentences).
-- **Sections** (proposed):
+- **Content:** 15 categories × 5 questions = 75 questions. Each has a question, a short answer, and points (100, 200, 300, 400, 500 — easy to hard).
+- **Categories:**
   1. Passenger cars
   2. Car brands and logos
   3. Motorcycles
@@ -44,51 +47,44 @@ Not included: user accounts, comments, people asking new questions on the site.
   13. Safety systems
   14. Heavy equipment (loaders, cranes, tractors)
   15. Emergency and special vehicles
-- **Display:** questions and answers only — tap a question to open its answer (Accordion). No quiz, no scores.
-- **Language:** Arabic only, right-to-left layout.
-- **Search:** one search box that filters questions across all sections.
-- **Share:** a "copy link" button on each section page.
-- **Design:** shadcn/ui components (Card, Accordion, Input, Button, Badge), works well on phones.
-- **Hosting:** Vercel, free plan, public link. (Default — see Open questions)
+- **Teams:** two, fixed names "Team 1" and "Team 2" (in Arabic). Scores shown at the top of every screen.
+- **Used questions:** a played question card turns grey and cannot be opened again.
+- **Saved game:** score and used questions are kept in the browser, so a page refresh does not lose the game.
+- **New game** button resets everything (asks "Are you sure?").
+- **Language:** Arabic only, right-to-left.
+- **Design:** shadcn/ui (Card, Button, Dialog, Badge). Works on phone, laptop and TV.
+- **Hosting:** Vercel, free, public link.
 
 ### Later versions
-- Images for brand logos and dashboard lights.
-- English version.
-- Visitors can suggest a new question.
+- Timer, team names, helper cards, pictures with questions.
 
 ## 5. Screens
-1. Home: title, search box, grid of 15 section cards.
-2. Section page: section name, 5 questions in an Accordion, copy-link button, back to home.
-3. Search results (on the home page, below the search box).
+1. Home: game title, scores, grid of 15 category cards, "New game" button.
+2. Category: 5 point cards (100–500), grey when used, back button.
+3. Question: question text, "Show answer" button, then the answer and three buttons: Team 1 / Team 2 / No one.
 4. Not found page.
 
 ## 6. Data
 | Item | Key fields |
 |---|---|
-| Section | id (slug), title, short description, icon |
-| Question | id, section id, question text, answer text |
+| Category | id (slug), title, icon |
+| Question | id, category id, points, question, answer |
+| Game state (in browser only) | team 1 score, team 2 score, used question ids |
 
-All data lives in one file in the code. No database. No personal or sensitive data is stored.
+No database. No personal data.
 
 ## 7. Out of scope (first version)
-- Accounts, login, admin panel.
-- Database.
-- Quizzes or scores, images, other languages.
-- Legal or country-specific traffic rules.
+- Accounts, database, admin panel.
+- Timer, helper cards, team names, pictures.
+- Playing from two different devices.
 
 ## 8. Success (proposed)
 | Goal | Measure | Target |
 |---|---|---|
 | Complete content | Questions published | 75 |
-| Easy to share | Public link works on phone and computer | Yes |
-| Fast | Page load on phone | Under 2 seconds |
+| Easy to play | Taps from question to score | 3 or fewer |
+| Easy to share | Public link works on phone and laptop | Yes |
 
 ## 9. Open questions
-**Product**
-- Is the section list above right, or should some sections change?
-- Should car brand answers show real logo images? (Logos are trademarks; text only for now.)
-
-**Launch**
-- Hosting: Vercel (default) or GitHub Pages?
+- Game name: "Ask Me" for now — choose a final Arabic name?
 - GitHub repository: private or public? (Ask before pushing.)
-- Do you want your own domain name later (for example askme.com)?
