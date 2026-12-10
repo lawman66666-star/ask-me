@@ -27,7 +27,9 @@ docs/             PRD.md, PLAN.md
 - No database, no accounts, no secrets. Nothing to hide in `.env`.
 - All questions live only in `data/questions.ts` (one file, no copies).
 - Points are always 100, 200, 300, 400, 500.
-- Game state key in localStorage: `askme-game-v1`.
+- Game state key in localStorage: `askme-game-v1`. Old saved games must still load (fill missing fields with defaults).
+- Design system from the swimming app: Tajawal font, colors only from the PRD design table, set once in `app/globals.css` (no new random colors).
+- In `data/questions.ts`, the first option is always the correct one; the screen shuffles them.
 
 ## Milestones
 
@@ -56,7 +58,12 @@ docs/             PRD.md, PLAN.md
 - [x] **6. Publish on Vercel** — https://ask-me-alpha-five.vercel.app
 - [ ] **7. Pilot:** play one full game with friends, note fixes.
 
-### Phase 4: Settings and choices
+### Phase 4: Settings, choices and new look
+- [ ] **7b. Swimming design system**
+  - Tajawal font; theme colors in `app/globals.css` from the PRD design table.
+  - Team 1 blue (#0B4F8A), Team 2 yellow (#FFC845).
+  - **Try it:** home page looks like the swimming app (light blue page, blue buttons, Tajawal text) on phone and laptop.
+  - **Commit:** `Apply swimming app design system`
 - [ ] **8. Settings and team profiles**
   - Settings button → dialog with two tabs: Teams and Game mode.
   - Each team profile: name, emoji avatar, player names (one per line). Saved in the browser; kept on "New game".
@@ -68,6 +75,10 @@ docs/             PRD.md, PLAN.md
   - Game mode setting: "4 choices" (default) or "open answer" (old way).
   - **Try it:** pick a wrong option — red on it, green on the right one, score does not change, turn moves to the other team.
   - **Commit:** `Add four-choice mode with turns`
+- [ ] **10. Publish the update**
+  - Push to GitHub; Vercel updates the same link.
+  - **Try it:** open https://ask-me-alpha-five.vercel.app on a phone; old saved game still opens without errors.
+  - **Commit:** (no new code; push only)
 
 ## Data
 No database tables. Two kinds of items in `data/questions.ts`: Category (id, title, icon) and Question (points, question, answer, options — 4 items, the first is correct).

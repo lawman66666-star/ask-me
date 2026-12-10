@@ -55,9 +55,24 @@ Not included: accounts, online play between different devices.
 - **Open answer mode:** the first-version flow (show answer, then pick Team 1 / Team 2 / No one).
 - **Used questions:** a played question card turns grey and cannot be opened again.
 - **Saved game:** score and used questions are kept in the browser, so a page refresh does not lose the game.
-- **New game** button resets everything (asks "Are you sure?").
+- **New game** button resets scores, used questions and turn (asks "Are you sure?"). Team profiles and game mode stay.
 - **Language:** Arabic only, right-to-left.
-- **Design:** shadcn/ui (Card, Button, Dialog, Badge). Works on phone, laptop and TV.
+- **Design:** shadcn/ui (Card, Button, Dialog, Badge, Tabs, Input). Works on phone, laptop and TV.
+- **Design system** (owner's request): the same look as the owner's swimming app ("Swimming Champions Center"):
+
+  | Token | Value | Used for |
+  |---|---|---|
+  | Font | Tajawal | All text |
+  | Primary blue | #0B4F8A | Main buttons, point cards, Team 1 |
+  | Cyan | #19B5C9 | Focus rings, selected items |
+  | Yellow | #FFC845 | Team 2 |
+  | Text | #0E2A3F | Main text |
+  | Muted text | #4A6275 | Small notes |
+  | Page background | #F2F8FB | Page |
+  | Border | #D6E6EF | Cards, inputs |
+  | Success | #0F7B4F on #D7F2E4 | Correct answer |
+  | Error | #B3261E | Wrong answer |
+  | Corners | 12–16px | Buttons, cards |
 - **Hosting:** Vercel, free, public link.
 
 ### Later versions
