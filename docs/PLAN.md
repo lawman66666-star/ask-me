@@ -109,6 +109,7 @@ docs/             PRD.md, PLAN.md
   - No repeats: the last 60 AI questions (`aiSeen` in localStorage) are sent as "do not repeat".
   - Simple guard: 1 request per 8 seconds per device. Free models: no cost, but 30–60 s per game and daily request limits; quality is lower than paid models.
   - Backup: no key on the server, or any error → own questions with a notice.
+  - The owner chose not to put the key on Vercel. `GET /api/ai-questions` answers `{enabled}` (never the key); when false, the AI card is greyed out with "متاح عند تشغيل اللعبة على جهازك فقط".
   - **Setup:** `.env.local` on the computer (ignored by git) and the same variable in Vercel → Settings → Environment Variables.
   - **Commit:** `Add AI questions source via OpenRouter`
 - **Commit:** `Start page, 5-question rounds without repeats, live questions with offline backup`

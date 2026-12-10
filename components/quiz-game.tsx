@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Eye, Globe, Home, Loader2, Play, RotateCcw, Settings, Sparkles, Trophy, TriangleAlert, X, BookOpen } from "lucide-react";
 import {
   MY_QUESTIONS_COUNT,
@@ -34,7 +34,18 @@ export function QuizGame() {
   const [loading, setLoading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmHome, setConfirmHome] = useState(false);
+  // هل أسئلة الذكاء الاصطناعي مفعّلة على هذا الخادم؟ (null = لم نعرف بعد)
+  const [aiEnabled, setAiEnabled] = useState<boolean | null>(null);
 
+  useEffect(() => {
+    fetch("/api/ai-questions", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setAiEnabled(d?.enabled === true))
+      .catch(() => setAiEnabled(false));
+  }, []);
+
+  // إذا كان المصدر المحفوظ "ذكاء اصطناعي" وهو غير مفعّل هنا، نلعب بأسئلتك
+  const source: Source = game.source === "ai" && aiEnabled === false ? "mine" : game.source;
   const round = game.round;
   const done = round !== null && round.index >= round.questions.length;
 
@@ -83,11 +94,12 @@ export function QuizGame() {
       {!round ? (
         <StartScreen
           teams={game.teams}
-          source={game.source}
+          source={source}
+          aiEnabled={aiEnabled}
           firstTeam={game.teams[game.nextFirst]}
           loading={loading}
           onSource={setSource}
-          onStart={() => start(game.source)}
+          onStart={() => start(source)}
         />
       ) : (
         <>
@@ -97,7 +109,7 @@ export function QuizGame() {
               teams={game.teams}
               round={round}
               loading={loading}
-              onAgain={() => start(game.source)}
+              onAgain={() => start(source)}
               onHome={goHome}
             />
           ) : (
@@ -154,6 +166,7 @@ export function QuizGame() {
 function StartScreen({
   teams,
   source,
+  aiEnabled,
   firstTeam,
   loading,
   onSource,
@@ -161,6 +174,7 @@ function StartScreen({
 }: {
   teams: [TeamProfile, TeamProfile];
   source: Source;
+  aiEnabled: boolean | null;
   firstTeam: TeamProfile;
   loading: boolean;
   onSource: (s: Source) => void;
@@ -215,17 +229,23 @@ function StartScreen({
         <div role="radiogroup" aria-label="مصدر الأسئلة" className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
           {sources.map((s) => {
             const on = source === s.value;
+            const off = s.value === "ai" && aiEnabled === false; // معطّل على هذا الموقع
             return (
               <button
                 key={s.value}
                 type="button"
                 role="radio"
                 aria-checked={on}
-                disabled={loading}
+                aria-disabled={off}
+                disabled={loading || off}
                 onClick={() => onSource(s.value)}
                 className={cn(
                   "flex items-start gap-3 rounded-2xl border bg-card p-4 text-start transition",
-                  on ? "border-transparent ring-2 ring-[#19B5C9]" : "border-border hover:border-[#19B5C9]"
+                  off
+                    ? "cursor-not-allowed border-border bg-muted opacity-60"
+                    : on
+                      ? "border-transparent ring-2 ring-[#19B5C9]"
+                      : "border-border hover:border-[#19B5C9]"
                 )}
               >
                 <span
@@ -239,6 +259,9 @@ function StartScreen({
                 <span className="flex flex-col gap-1">
                   <span className="font-extrabold">{s.title}</span>
                   <span className="text-sm text-muted-foreground">{s.text}</span>
+                  {off && (
+                    <span className="text-xs font-bold text-[#7A4B00]">متاح عند تشغيل اللعبة على جهازك فقط</span>
+                  )}
                 </span>
               </button>
             );
