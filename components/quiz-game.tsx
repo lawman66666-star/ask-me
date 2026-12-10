@@ -172,7 +172,7 @@ export function QuizGame() {
           </div>
         </section>
       ) : (
-        /* الشاشة الرئيسية: 15 فئة */
+        /* الشاشة الرئيسية: كل الفئات */
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {categories.map((c) => {
             const left = c.questions.filter((q) => !game.used.includes(questionId(c.id, q.points))).length;

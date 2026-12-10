@@ -11,7 +11,7 @@ const tajawal = Tajawal({
 
 export const metadata: Metadata = {
   title: "اسألني — مسابقة المركبات",
-  description: "لعبة مسابقات جماعية بين فريقين عن عالم المركبات: 15 فئة و75 سؤالًا.",
+  description: "لعبة مسابقات جماعية بين فريقين عن عالم المركبات: 20 فئة و100 سؤال.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
